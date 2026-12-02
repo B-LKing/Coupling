@@ -23,10 +23,25 @@ document.addEventListener("DOMContentLoaded", function () {
     const copyPageLink = document.getElementById("copyPageLink");
     const appearance = window.CouplingAppearance;
     const allowedThemes = appearance.themes;
-    const avatarInput = document.getElementById("avatarInput");
-    const uploadAvatarButton = document.getElementById("uploadAvatarButton");
-    const removeAvatarButton = document.getElementById("removeAvatarButton");
-    const avatarMessage = document.getElementById("avatarMessage");
+    const shapeInput = document.getElementById("avatarShape");
+    const decalInput = document.getElementById("pageDecal");
+    const decalSymbolInput = document.getElementById("decalSymbol");
+    const decalSymbolGroup = document.getElementById("decalSymbolGroup");
+    const linkIconChoice = document.getElementById("linkIconChoice");
+    const linkEmojiInput = document.getElementById("linkEmoji");
+    const linkEmojiGroup = document.getElementById("linkEmojiGroup");
+    const previewSurface = livePreviewCard.closest(".preview-wrapper");
+    const media = { avatarUrl: null, bannerUrl: null, backgroundUrl: null };
+    let pageReady = false;
+    const mediaControls = {
+        avatar: ["avatarInput", "uploadAvatarButton", "removeAvatarButton", "avatarMessage"],
+        banner: ["bannerFile", "bannerUpload", "bannerRemove", "bannerStatus"],
+        background: ["backgroundFile", "backgroundUpload", "backgroundRemove", "backgroundStatus"]
+    };
+    for (const [kind, ids] of Object.entries(mediaControls)) {
+        const [input, upload, remove, message] = ids.map(id => document.getElementById(id));
+        mediaControls[kind] = { input, upload, remove, message, busy: false };
+    }
     const customColors = document.getElementById("customColors");
     const colorInputs = {
         background: document.getElementById("colorBackground"),
@@ -35,9 +50,6 @@ document.addEventListener("DOMContentLoaded", function () {
         linkText: document.getElementById("colorLinkText")
     };
     const resetColorsButton = document.getElementById("resetColorsButton");
-    let avatarUrl = null;
-    let avatarReady = false;
-    let avatarBusy = false;
 
     let currentUsername = "";
     let currentLinks = [];
@@ -46,7 +58,10 @@ document.addEventListener("DOMContentLoaded", function () {
     // Shared API and validation helpers
     async function apiRequest(url, method = "GET", data = null) {
         const options = { method, headers: {} };
-        if (data !== null) {
+        if (data instanceof Blob) {
+            options.headers["Content-Type"] = data.type;
+            options.body = data;
+        } else if (data !== null) {
             options.headers["Content-Type"] = "application/json";
             options.body = JSON.stringify(data);
         }
@@ -57,7 +72,7 @@ document.addEventListener("DOMContentLoaded", function () {
             throw new Error("Please log in again.");
         }
 
-        const result = await response.json();
+        const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || "Request failed.");
         return result;
     }
@@ -74,15 +89,6 @@ document.addEventListener("DOMContentLoaded", function () {
             messageTimer = setTimeout(() => {
                 dashboardMessage.textContent = "";
             }, 3000);
-        }
-    }
-
-    function parseHttpUrl(value) {
-        try {
-            const url = new URL(value);
-            return ["http:", "https:"].includes(url.protocol) ? url : null;
-        } catch {
-            return null;
         }
     }
 
@@ -105,9 +111,7 @@ document.addEventListener("DOMContentLoaded", function () {
             bioInput.value = page.bio;
             themeSelect.value = allowedThemes.includes(page.theme) ? page.theme : "lavender";
             setColors(page.colors);
-            avatarUrl = page.avatarUrl || null;
-            avatarReady = true;
-            updateAvatarControls();
+            loadCustomization(page);
             displayLinks(page.links);
         } catch (error) {
             showMessage(error.message);
@@ -132,24 +136,12 @@ document.addEventListener("DOMContentLoaded", function () {
         appearance.applyTheme(livePreviewCard, themeSelect.value, readColors());
         previewName.textContent = name || currentUsername || "Your Name";
         previewBio.textContent = bio || "Your biography";
-        appearance.renderAvatar(previewAvatar, previewName.textContent, avatarUrl);
-        previewLinks.replaceChildren();
-
-        for (const link of currentLinks) {
-            if (link.visible === false) continue;
-            const url = parseHttpUrl(link.url);
-            if (!url) continue;
-
-            const anchor = document.createElement("a");
-            anchor.href = url.href;
-            anchor.textContent = link.title;
-            anchor.className = "public-link";
-            anchor.target = "_blank";
-            anchor.rel = "noopener noreferrer";
-            previewLinks.appendChild(anchor);
-        }
+        appearance.renderAvatar(previewAvatar, previewName.textContent, media.avatarUrl);
+        appearance.updatePageBackground(livePreviewCard, previewSurface);
+        decalSymbolGroup.hidden = decalInput.value !== "custom";
+        appearance.applyCustomization(livePreviewCard, previewAvatar, readCustomization(), media);
+        appearance.renderLinks(previewLinks, currentLinks);
     }
-
     // Colour pickers and picture controls share the existing live preview.
     function readColors() {
         return Object.fromEntries(Object.entries(colorInputs).map(([key, input]) => [key, input.value]));
@@ -160,65 +152,67 @@ document.addEventListener("DOMContentLoaded", function () {
         for (const [key, input] of Object.entries(colorInputs)) input.value = palette[key];
     }
 
-    function updateAvatarControls() {
-        avatarInput.disabled = !avatarReady || avatarBusy;
-        uploadAvatarButton.disabled = !avatarReady || avatarBusy || !avatarInput.files.length;
-        removeAvatarButton.disabled = !avatarReady || avatarBusy || !avatarUrl;
+    function readCustomization() {
+        return { avatarShape: shapeInput.value, decal: decalInput.value,
+            decalSymbol: decalInput.value === "custom" ? decalSymbolInput.value.trim() : "✨" };
     }
-
-    function showAvatarMessage(text, success = false) {
-        avatarMessage.textContent = text;
-        avatarMessage.classList.toggle("success", success);
+    function loadCustomization(page) {
+        const settings = page.customization || {};
+        shapeInput.value = appearance.shapes.includes(settings.avatarShape) ? settings.avatarShape : "circle";
+        decalInput.value = appearance.decals.includes(settings.decal) ? settings.decal : "none";
+        decalSymbolInput.value = settings.decalSymbol || "✨";
+        for (const kind of Object.keys(mediaControls)) media[kind + "Url"] = page[kind + "Url"] || null;
+        pageReady = true;
+        updateMediaControls();
     }
-
-    async function uploadAvatar() {
-        if (!avatarReady || avatarBusy) return;
-        const file = avatarInput.files[0];
-        if (!file) return;
-        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
-            showAvatarMessage("Choose a JPEG, PNG or WebP image up to 5 MB.");
+    function readLinkIcon() {
+        return linkIconChoice.value === "emoji" ? linkEmojiInput.value.trim() : linkIconChoice.value;
+    }
+    function setLinkIcon(value = "") {
+        const brand = Object.hasOwn(appearance.brands, value);
+        linkIconChoice.value = brand ? value : value ? "emoji" : "";
+        linkEmojiInput.value = brand ? "" : value;
+        linkEmojiGroup.hidden = linkIconChoice.value !== "emoji";
+    }
+    function updateMediaControls() {
+        for (const [kind, control] of Object.entries(mediaControls)) {
+            const disabled = !pageReady || control.busy;
+            control.input.disabled = disabled;
+            control.upload.disabled = disabled || !control.input.files.length;
+            control.remove.disabled = disabled || !media[kind + "Url"];
+        }
+    }
+    async function changeMedia(kind, remove = false) {
+        const control = mediaControls[kind];
+        if (!pageReady || control.busy) return;
+        const file = control.input.files[0];
+        const limit = kind === "avatar" ? 5 : 8;
+        const types = ["image/jpeg", "image/png", "image/webp"];
+        if (kind === "background") types.push("image/gif");
+        function message(text, success = false) {
+            control.message.textContent = text;
+            control.message.classList.toggle("success", success);
+        }
+        if (remove && !media[kind + "Url"]) return;
+        if (!remove && (!file || !types.includes(file.type) || file.size > limit * 1024 * 1024)) {
+            message(`Choose a supported image up to ${limit} MB.`);
             return;
         }
-        avatarBusy = true;
-        updateAvatarControls();
+        control.busy = true;
+        updateMediaControls();
+        message(remove ? "Removing…" : "Uploading…");
         try {
-            // Send the image itself, not a JSON string or an arbitrary file path.
-            const response = await fetch("/api/page/avatar", {
-                method: "PUT", headers: { "Content-Type": file.type }, body: file
-            });
-            if (response.status === 401) {
-                window.location.replace("/login.html");
-                return;
-            }
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error || "Upload failed.");
-            avatarUrl = result.avatarUrl + "?v=" + Date.now();
-            avatarInput.value = "";
+            const endpoint = kind === "avatar" ? "/api/page/avatar" : "/api/page/media/" + kind;
+            const result = await apiRequest(endpoint, remove ? "DELETE" : "PUT", remove ? null : file);
+            media[kind + "Url"] = remove ? null : result[kind + "Url"] + "?v=" + Date.now();
+            control.input.value = "";
             updatePreview();
-            showAvatarMessage(result.message, true);
+            message(result.message, true);
         } catch (error) {
-            showAvatarMessage(error.message);
+            message(error.message);
         } finally {
-            avatarBusy = false;
-            updateAvatarControls();
-        }
-    }
-
-    async function removeAvatar() {
-        if (!avatarReady || avatarBusy || !avatarUrl) return;
-        avatarBusy = true;
-        updateAvatarControls();
-        try {
-            const result = await apiRequest("/api/page/avatar", "DELETE");
-            avatarUrl = null;
-            avatarInput.value = "";
-            updatePreview();
-            showAvatarMessage(result.message, true);
-        } catch (error) {
-            showAvatarMessage(error.message);
-        } finally {
-            avatarBusy = false;
-            updateAvatarControls();
+            control.busy = false;
+            updateMediaControls();
         }
     }
 
@@ -247,7 +241,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const information = document.createElement("div");
             information.className = "link-information";
             const title = document.createElement("strong");
-            title.textContent = link.title;
+            appearance.renderLinkLabel(title, link);
             const urlText = document.createElement("p");
             urlText.textContent = link.url;
             information.append(title, urlText);
@@ -287,6 +281,7 @@ document.addEventListener("DOMContentLoaded", function () {
         editingLinkId = link.id;
         linkTitleInput.value = link.title;
         linkUrlInput.value = link.url;
+        setLinkIcon(link.icon || "");
         linkFormHeading.textContent = "Edit Link";
         saveLinkButton.textContent = "Save Changes";
         cancelEditButton.hidden = false;
@@ -296,6 +291,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function resetLinkForm() {
         editingLinkId = null;
         linkForm.reset();
+        setLinkIcon();
         linkFormHeading.textContent = "Add a Link";
         saveLinkButton.textContent = "Add Link";
         cancelEditButton.hidden = true;
@@ -344,12 +340,26 @@ document.addEventListener("DOMContentLoaded", function () {
         setColors();
         updatePreview();
     });
-    avatarInput.addEventListener("change", updateAvatarControls);
-    uploadAvatarButton.addEventListener("click", uploadAvatar);
-    removeAvatarButton.addEventListener("click", removeAvatar);
+    [shapeInput, decalInput, decalSymbolInput].forEach(input => input.addEventListener("input", updatePreview));
+    linkIconChoice.addEventListener("change", () => {
+        linkEmojiGroup.hidden = linkIconChoice.value !== "emoji";
+    });
+    for (const [kind, control] of Object.entries(mediaControls)) {
+        control.input.addEventListener("change", updateMediaControls);
+        control.upload.addEventListener("click", () => changeMedia(kind));
+        control.remove.addEventListener("click", () => changeMedia(kind, true));
+    }
 
     profileForm.addEventListener("submit", async function (event) {
         event.preventDefault();
+        if (!pageReady) {
+            showMessage("Wait for your profile to load.");
+            return;
+        }
+        if (decalInput.value === "custom" && !appearance.symbol(decalSymbolInput.value.trim())) {
+            showMessage("Enter a valid custom decal emoji.");
+            return;
+        }
         const displayName = displayNameInput.value.trim();
         const bio = bioInput.value.trim();
         if (displayName.length < 1 || displayName.length > 50 || bio.length > 300) {
@@ -359,7 +369,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         try {
             await apiRequest("/api/page", "PUT", {
-                displayName, bio, theme: themeSelect.value, colors: readColors()
+                displayName, bio, theme: themeSelect.value, colors: readColors(), customization: readCustomization()
             });
             showMessage("Profile saved successfully.", true);
         } catch (error) {
@@ -375,7 +385,7 @@ document.addEventListener("DOMContentLoaded", function () {
             showMessage("Link title must be 1-60 characters.");
             return;
         }
-        if (!parseHttpUrl(url)) {
+        if (!appearance.parseHttpUrl(url)) {
             showMessage("Enter a valid HTTP or HTTPS URL.");
             return;
         }
@@ -385,7 +395,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const method = isEditing ? "PUT" : "POST";
 
         try {
-            await apiRequest(endpoint, method, { title, url });
+            const icon = readLinkIcon();
+            if (linkIconChoice.value === "emoji" && !appearance.symbol(icon)) {
+                throw new Error("Enter a valid emoji for the link.");
+            }
+            await apiRequest(endpoint, method, { title, url, icon });
             resetLinkForm();
             await refreshLinks();
             showMessage(isEditing ? "Link updated successfully." : "Link added successfully.", true);

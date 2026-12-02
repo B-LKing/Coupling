@@ -80,7 +80,6 @@
 
                             <small>
                                 JPEG, PNG or WebP, up to 5 MB.
-                                Uploading or removing saves immediately.
                             </small>
                         </div>
 
@@ -147,6 +146,57 @@
 
                         </fieldset>
 
+                        <fieldset class="custom-colors page-customization">
+                            <legend>Page Customization</legend>
+                            <div class="form-group">
+                                <label for="avatarShape">Profile Picture Shape</label>
+                                <select id="avatarShape">
+                                    <option value="circle">Circle</option>
+                                    <option value="rounded">Rounded square</option>
+                                    <option value="square">Square</option>
+                                    <option value="diamond">Diamond</option>
+                                    <option value="hexagon">Hexagon</option>
+                                    <option value="heart">Heart</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="bannerFile">Profile Banner</label>
+                                <input id="bannerFile" type="file" accept="image/jpeg,image/png,image/webp" disabled>
+                                <div class="avatar-actions">
+                                    <button type="button" class="btn btn-small" id="bannerUpload" disabled>Upload Banner</button>
+                                    <button type="button" class="btn btn-small btn-secondary" id="bannerRemove" disabled>Remove</button>
+                                </div>
+                                <small>Still image, up to 8 MB. Wide images look best (about 2.2:1).</small>
+                                <p id="bannerStatus" class="form-message" role="status"></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="backgroundFile">Profile Background Image / GIF</label>
+                                <input id="backgroundFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled>
+                                <div class="avatar-actions">
+                                    <button type="button" class="btn btn-small" id="backgroundUpload" disabled>Upload Background</button>
+                                    <button type="button" class="btn btn-small btn-secondary" id="backgroundRemove" disabled>Remove</button>
+                                </div>
+                                <small>Up to 8 MB; animations up to 100 frames.</small>
+                                <p id="backgroundStatus" class="form-message" role="status"></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="pageDecal">Profile Background Decal</label>
+                                <select id="pageDecal">
+                                    <option value="none">None</option>
+                                    <option value="dots">Polka dots</option>
+                                    <option value="grid">Grid</option>
+                                    <option value="stripes">Diagonal stripes</option>
+                                    <option value="stars">Stars</option>
+                                    <option value="hearts">Hearts</option>
+                                    <option value="custom">Custom emoji</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="decalSymbolGroup" hidden>
+                                <label for="decalSymbol">Your Decal Emoji</label>
+                                <input id="decalSymbol" type="text" maxlength="32" value="✨" placeholder="e.g. 🌸">
+                            </div>
+                        </fieldset>
+
                         <button type="submit" class="btn">
                             Save Profile
                         </button>
@@ -168,6 +218,28 @@
                         <div class="form-group">
                             <label for="linkUrl">URL</label>
                             <input id="linkUrl" name="linkUrl" type="url" placeholder="https://github.com/username" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="linkIconChoice">Link Icon (optional)</label>
+                            <select id="linkIconChoice">
+                                <option value="">None</option>
+                                <option value="youtube">YouTube</option>
+                                <option value="instagram">Instagram</option>
+                                <option value="github">GitHub</option>
+                                <option value="tiktok">TikTok</option>
+                                <option value="spotify">Spotify</option>
+                                <option value="discord">Discord</option>
+                                <option value="twitch">Twitch</option>
+                                <option value="x">X</option>
+                                <option value="website">Website</option>
+                                <option value="email">Email</option>
+                                <option value="emoji">Custom emoji</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="linkEmojiGroup" hidden>
+                            <label for="linkEmoji">Emoji</label>
+                            <input id="linkEmoji" type="text" maxlength="32" placeholder="e.g. 🎮">
                         </div>
 
                         <button id="saveLinkButton" type="submit" class="btn">
@@ -211,8 +283,7 @@
 
                             <p id="previewBio">Your biography</p>
 
-                            <div id="previewLinks" class="public-links">
-                            </div>
+                            <div id="previewLinks" class="public-links"></div>
 
                         </div>
 

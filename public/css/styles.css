@@ -383,7 +383,9 @@ button, a {
 
 /* Shared profile cards and links */
 .preview-card, .public-profile-card {
-    padding: 35px;
+    --profile-padding-x: 35px;
+    --profile-padding-y: 35px;
+    padding: var(--profile-padding-y) var(--profile-padding-x);
     background-color: white;
     border-radius: 20px;
     text-align: center;
@@ -499,7 +501,7 @@ button, a {
     display: flex;
     justify-content: center;
     padding: 30px 15px;
-    background-color: #f3f0ff;
+    background: linear-gradient(135deg, var(--page-color-start, #f3f0ff), var(--page-color-end, #f3f0ff));
     border-radius: 15px;
     margin-top: 20px;
 }
@@ -507,7 +509,9 @@ button, a {
 .live-preview-card {
     width: 100%;
     max-width: 350px;
-    padding: 30px;
+    --profile-padding-x: 30px;
+    --profile-padding-y: 30px;
+    padding: var(--profile-padding-y) var(--profile-padding-x);
     background-color: white;
     border-radius: 18px;
     text-align: center;
@@ -559,7 +563,7 @@ button, a {
 .custom-colors {
     border: 1px solid #d1d5db;
     border-radius: 8px;
-    padding: 14px;
+    padding: 16px;
     margin: 0 0 20px;
     min-width: 0;
 }
@@ -613,11 +617,6 @@ button, a {
     border-radius: 7px;
 }
 
-.custom-colors {
-    padding: 16px;
-    margin-bottom: 20px;
-    min-width: 0;
-}
 
 #resetColorsButton {
     margin-top: 16px;
@@ -705,6 +704,145 @@ button, a {
     background-color: var(--theme-button-hover);
 }
 
+/* Page customization controls and shared preview/public appearance */
+.page-customization small {
+    display: block;
+    color: #6b7280;
+    margin-top: 7px;
+}
+.page-customization .form-message:empty, #avatarMessage:empty {
+    display: none;
+}
+.theme-surface .avatar[data-shape="rounded"] {
+    border-radius: 22%;
+}
+.theme-surface .avatar[data-shape="square"] {
+    border-radius: 0;
+}
+.theme-surface .avatar[data-shape="diamond"] {
+    border-radius: 0;
+    clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%);
+}
+.theme-surface .avatar[data-shape="hexagon"] {
+    border-radius: 0;
+    clip-path: polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+}
+.theme-surface .avatar[data-shape="heart"] {
+    border-radius: 0;
+    clip-path: polygon(50% 94%, 8% 51%, 0 33%, 4% 15%, 16% 5%, 32% 5%, 50% 20%, 68% 5%, 84% 5%, 96% 15%, 100% 33%, 92% 51%);
+}
+/* Banner fills the card width; the avatar sits at its exact centre. */
+.custom-banner {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 2.2 / 1;
+    min-height: 120px;
+    margin: calc(-1 * var(--profile-padding-y))
+            calc(-1 * var(--profile-padding-x)) 16px;
+    border-radius: inherit;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    overflow: hidden;
+}
+.custom-banner > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.custom-banner > .avatar {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    box-shadow: 0 2px 12px #0005;
+}
+/* Both background layers belong to the profile card, not the backdrop.
+   The decal layer is painted above the custom image and below all content. */
+:is(.live-preview-card, .public-profile-card) {
+    background-image: var(--decal-image, none), var(--custom-page-image, none);
+    background-size: var(--decal-size, 56px 56px), cover;
+    background-position: top left, center;
+    background-repeat: repeat, no-repeat;
+}
+:is(.live-preview-card, .public-profile-card)[data-decal="dots"] {
+    --decal-image: radial-gradient(#7775 1.7px, transparent 2px);
+    --decal-size: 22px 22px;
+}
+:is(.live-preview-card, .public-profile-card)[data-decal="grid"] {
+    --decal-image: linear-gradient(to right, #7775 1px, transparent 1px), linear-gradient(to bottom, #7775 1px, transparent 1px);
+    --decal-size: 28px 28px;
+    background-size: var(--decal-size), var(--decal-size), cover;
+    background-position: top left, top left, center;
+    background-repeat: repeat, repeat, no-repeat;
+}
+:is(.live-preview-card, .public-profile-card)[data-decal="stripes"] {
+    --decal-image: repeating-linear-gradient(135deg, transparent 0 18px, #7775 18px 20px);
+    --decal-size: auto;
+}
+.with-custom-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+}
+.public-link.with-custom-icon {
+    display: flex;
+    justify-content: center;
+}
+.with-custom-icon > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.custom-link-icon {
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 18px;
+    line-height: 1;
+}
+.custom-link-icon[data-brand] {
+    border-radius: 6px;
+    color: white;
+    background: #444;
+    font-weight: bold;
+}
+.custom-link-icon svg {
+    width: 21px;
+    height: 21px;
+    fill: currentColor;
+}
+.custom-link-icon[data-brand="youtube"] {
+    background: #e60000;
+}
+.custom-link-icon[data-brand="instagram"] {
+    background: linear-gradient(45deg,#ffae42,#d6249f,#5353d8);
+}
+.custom-link-icon[data-brand="github"] {
+    background: #24292f;
+}
+.custom-link-icon[data-brand="tiktok"], .custom-link-icon[data-brand="x"] {
+    background: #111;
+}
+.custom-link-icon[data-brand="spotify"] {
+    background: #1db954;
+    color: #111;
+}
+.custom-link-icon[data-brand="discord"] {
+    background: #5865f2;
+}
+.custom-link-icon[data-brand="twitch"] {
+    background: #9146ff;
+}
+@media (prefers-reduced-motion: reduce) {
+    :is(.live-preview-card, .public-profile-card) {
+        --custom-page-image: none !important;
+    }
+}
+
 /* Responsive layout: all breakpoints in descending order */
 @media (max-width: 1400px) {
     .link-item {
@@ -769,8 +907,13 @@ button, a {
 }
 
 @media (max-width: 480px) {
-    .auth-card, .public-profile-card {
+    .auth-card {
         padding: 25px 20px;
+    }
+
+    .public-profile-card {
+        --profile-padding-y: 25px;
+        --profile-padding-x: 20px;
     }
 
     .preview-actions {

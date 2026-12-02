@@ -3,8 +3,6 @@
 
 Coupling is a full-stack link-in-bio page builder that allows users to create, customize and publish a personal page containing their online links.
 
-Developed by Ben King as an individual project for SOEN 287 — Web Programming at Concordia University, Fall 2026.
-
 ## Features
 
 - Public landing page
@@ -16,6 +14,8 @@ Developed by Ben King as an individual project for SOEN 287 — Web Programming 
 - Public user profiles with unique URLs
 - Dynamic live page preview
 - Profile picture upload and removal
+- Banner upload and removal
+- Custom background image/GIF upload and removal
 - Preset themes and custom colour selection
 - Persistent JSON and image file storage
 - Responsive design
@@ -81,8 +81,6 @@ SESSION_SECRET=your_generated_secret
 
 Replace your_generated_secret with the generated value.
 
-The .env file must not be committed to GitHub.
-
 ### 5. Run the application
 
 ```bash
@@ -138,13 +136,6 @@ Coupling/
         └── appearance.js
 ```
 
-## Limitations
-
-Coupling currently uses local JSON and image file storage
-and in-memory session management. A production deployment
-would require persistent hosting storage, HTTPS, more
-robust session storage and improved concurrency handling.
-
 ## Development Progress
 
 - Session 1: Initial setup and public landing page.
@@ -156,3 +147,4 @@ robust session storage and improved concurrency handling.
 - Session 7: Security improvements.
 - Session 8: Code cleanup and application refinement.
 - Session 9: Profile pictures and custom colours.
+- Session 10: custom banner and background images/GIF's
